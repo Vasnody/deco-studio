@@ -1,0 +1,2 @@
+# The Bluetooth pen only. Do not tag USB, the mouse, the keyboard or a virtual device.
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{id/bustype}=="0005", ATTRS{id/vendor}=="28bd", ATTRS{id/product}=="0942", ATTRS{name}=="Deco Pro MW (Gen 2) Pen", ENV{ID_INPUT_TABLET}=="1", ENV{ID_INPUT.tags}="xppen-deco-mw-bt", TAG+="systemd", ENV{SYSTEMD_WANTS}+="xppen-deco-bt-link.service"

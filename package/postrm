@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -e
+if [ "$1" = remove ] && [ -d /run/udev ]; then
+    udevadm control --reload-rules || true
+fi
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+fi
+if [ "$1" = purge ]; then
+    rm -f /var/lib/xppen-deco-bt/interval
+    rmdir --ignore-fail-on-non-empty /var/lib/xppen-deco-bt 2>/dev/null || true
+fi

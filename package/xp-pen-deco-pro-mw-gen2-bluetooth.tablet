@@ -1,0 +1,17 @@
+[Device]
+Name=XP-Pen Deco Pro MW (Gen 2) Bluetooth
+ModelName=MT0962B
+DeviceMatch=bluetooth|28bd|0942
+Width=9
+Height=6
+IntegratedIn=
+Styli=@generic-with-eraser
+
+[Features]
+Stylus=true
+Reversible=true
+Touch=false
+TouchSwitch=false
+NumRings=0
+NumDials=0
+NumStrips=0

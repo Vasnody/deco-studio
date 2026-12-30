@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.coverage
+build/
+dist/
+*.deb
+*.pyz
+*.tar.gz
+*.log
+*.swp
+*~
+.env
+.env.*
+profiles*.json

@@ -1,0 +1,11 @@
+Package: xppen-deco-bt
+Version: 2.1.0
+Architecture: all
+Section: utils
+Priority: optional
+Maintainer: Deco Studio contributors <maintainers@deco-studio.invalid>
+Depends: bluez, python3 (>= 3.10), python3-gi, python3-gi-cairo, python3-cairo, xinput, x11-xserver-utils, gir1.2-gtk-3.0, python3-xlib, xserver-xorg-input-wacom, udev, libwacom-common
+Recommends: blueman, pkexec
+Description: Bluetooth pen support for XP-Pen Deco Pro MW (Gen 2) on Linux Mint
+ X11 display mapping, pressure curves, stylus shortcuts, profiles and
+ per-device Bluetooth LE interval control for MT0962B.

@@ -1,0 +1,10 @@
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-include = ["deco-link"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "C4", "SIM105"]
+
+[tool.ruff.lint.per-file-ignores]
+"widgets.py" = ["E402"]

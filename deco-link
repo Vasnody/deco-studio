@@ -1,0 +1,165 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""Request a different interval on the active MT0962B LE link only. Persistence is opt-in and scoped to the tablet address."""
+
+import os
+import re
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+SETTING = Path("/var/lib/xppen-deco-bt/interval")
+
+TOOL = "/usr/bin/hcitool"
+MAC = r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}"
+INTERVALS = {"15": 12, "7.5": 6, "10": 8}
+
+
+def hci(*args):
+    p = subprocess.run(
+        [TOOL, *args],
+        env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"},
+        text=True,
+        capture_output=True,
+        timeout=6,
+    )
+    if p.returncode or p.stderr.strip() or "Usage:" in p.stdout or "Could not" in p.stdout:
+        raise RuntimeError((p.stderr or p.stdout).strip() or "Ошибка hcitool")
+    return p.stdout
+
+
+def target():
+    candidates = list(Path("/sys/bus/hid/devices").glob("0005:28BD:0942.*"))
+    if len(candidates) != 1:
+        raise RuntimeError("Нужен один подключённый Deco Pro MW (Gen 2) по Bluetooth.")
+    entry = candidates[0]
+    props = dict(
+        line.split("=", 1) for line in (entry / "uevent").read_text().splitlines() if "=" in line
+    )
+    if props.get("HID_NAME") != "Deco Pro MW (Gen 2)":
+        raise RuntimeError("Модель не совпадает.")
+    local, remote = props["HID_PHYS"].upper(), props["HID_UNIQ"].upper()
+    if not all(re.fullmatch(MAC, s) for s in (local, remote)):
+        raise RuntimeError("Не удалось определить адреса устройства.")
+    match = re.search(r"^\s*(hci[0-9]+)\s+" + local + r"\s*$", hci("dev"), re.M)
+    if not match:
+        raise RuntimeError("Адаптер не найден.")
+    adapter = match[1]
+    matches = re.findall(
+        r"^\s*<\s+LE\s+" + remote + r"\s+handle\s+(\d+)\s+state\s+1\b",
+        hci("-i", adapter, "con"),
+        re.M,
+    )
+    if len(matches) != 1 or not 0 <= int(matches[0]) <= 0xEFF or not entry.exists():
+        raise RuntimeError("Активное LE-соединение планшета не найдено.")
+    return adapter, int(matches[0]), remote
+
+
+def monitor(index):
+    # Filter for LE meta events only, ignoring ACL data and other event types.
+    s = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_RAW, socket.BTPROTO_HCI)
+    try:
+        s.setsockopt(
+            socket.SOL_HCI, socket.HCI_FILTER, struct.pack("=IIIH2x", 1 << 4, 0, 1 << 30, 0)
+        )
+        s.bind((index,))
+        return s
+    except Exception:
+        s.close()
+        raise
+
+
+def confirmed(s, handle):
+    end = time.monotonic() + 3
+    while time.monotonic() < end:
+        s.settimeout(max(0.01, end - time.monotonic()))
+        try:
+            event = s.recv(280)
+        except TimeoutError:
+            break
+        if len(event) >= 13 and event[:4] == b"\x04\x3e\x0a\x03":
+            status, link, interval, latency, timeout = struct.unpack_from("<BHHHH", event, 4)
+            if link == handle:
+                if status:
+                    raise RuntimeError(f"Контроллер отклонил запрос (0x{status:02x}).")
+                return interval
+    return None
+
+
+def remember(mac, value):
+    SETTING.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=SETTING.parent, delete=False) as f:
+        f.write(mac + " " + value + "\n")
+    os.replace(f.name, SETTING)
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["--check"]:
+        adapter, handle, _ = target()
+        print(f"Deco Pro MW (Gen 2) · {adapter} · LE {handle}. Параметры не менялись.")
+        return
+    if os.geteuid() != 0:
+        sys.exit("Для запроса интервала нужны права администратора.")
+    if args == ["--forget"]:
+        SETTING.unlink(missing_ok=True)
+        print("Автонастройка выключена. Переподключите планшет для сброса текущего интервала.")
+        return
+    adapter, handle, mac = target()
+    save = len(args) == 2 and args[0] == "--remember"
+    if args == ["--saved"]:
+        if not SETTING.exists():
+            return
+        fields = SETTING.read_text().split()
+        if len(fields) != 2 or fields[0] != mac:
+            return
+        value = fields[1]
+    elif save or len(args) == 1:
+        value = args[-1]
+    else:
+        sys.exit("Использование: deco-link [--remember] 15 | 10 | 7.5 | --forget | --check")
+    if value not in INTERVALS:
+        sys.exit("Допустимы 15, 10 и 7.5 мс.")
+    units = INTERVALS[value]
+    try:
+        s = monitor(int(adapter[3:]))
+    except (OSError, AttributeError):
+        s = None
+    try:
+        if target() != (adapter, handle, mac):
+            sys.exit("Соединение изменилось. Повторите запрос.")
+        hci(
+            "-i",
+            adapter,
+            "lecup",
+            "--handle=" + str(handle),
+            "--min=" + str(units),
+            "--max=" + str(units),
+            "--latency=0",
+            "--timeout=1000",
+        )
+        result = confirmed(s, handle) if s else None
+        if result is None:
+            sys.exit("Запрос отправлен, но подтверждения интервала от контроллера нет.")
+        print(f"Контроллер подтвердил для Deco интервал {result * 1.25:g} мс.")
+        if result != units:
+            sys.exit(1)
+        if save:
+            remember(mac, value)
+            print("Интервал сохранён для этого планшета.")
+        elif args != ["--saved"]:
+            print("Временная настройка действует до переподключения.")
+    finally:
+        if s:
+            s.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyError, OSError, RuntimeError, subprocess.SubprocessError) as e:
+        sys.exit(str(e))

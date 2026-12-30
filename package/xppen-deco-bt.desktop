@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=XP-Pen Bluetooth · Deco Studio
+GenericName=Deco Pro MW (Gen 2)
+Comment=Мониторы, рабочая область, нажим, кнопки и профили Bluetooth-планшета
+Icon=input-tablet
+Exec=/usr/bin/xppen-deco-bt
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=Bluetooth;Deco;tablet;планшет;перо;Krita;XP-Pen;
+StartupNotify=true
+StartupWMClass=Deco-Studio

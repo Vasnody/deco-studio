@@ -1,0 +1,18 @@
+[Unit]
+Description=Set the selected LE interval on the paired XP-Pen Deco Pro MW Gen 2
+After=bluetooth.service
+ConditionPathExists=/var/lib/xppen-deco-bt/interval
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 3
+ExecStart=/usr/libexec/xppen-deco-bt/deco-link --saved
+TimeoutStartSec=25
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH

@@ -1,0 +1,5 @@
+# Report 7 of the 0001 Bluetooth firmware describes a surface five times
+# as large as the real one. Preserve the full logical range of 0..32767.
+evdev:input:b0005v28BDp0942e0001-*k140,141,*a0,1,18,1A,1B,*
+ EVDEV_ABS_00=::143
+ EVDEV_ABS_01=::229
