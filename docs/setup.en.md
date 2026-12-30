@@ -1,29 +1,33 @@
 # Deco Studio on Linux Mint
 
-Deco Studio configures the Bluetooth version of the XP-Pen Deco Pro MW (Gen 2), model MT0962B, HID ID `0005:28bd:0942`. The control panel is in Russian. Use Cinnamon on X11 for input changes. Wayland only supports Bluetooth diagnostics.
+Configure the **XP-Pen Deco Pro MW (Gen 2)** (MT0962B) over Bluetooth. The app is in Russian. Pen settings require Cinnamon on X11. Wayland supports diagnostics only.
 
-## Build and install
+## Install
 
-Run these commands from the source directory. Inspect the files in `package/` before installing system rules.
+Choose **Code → Download ZIP** on GitHub. Extract the archive and open a terminal in the folder containing `build.sh`.
 
 ```sh
 sudo apt install python3 python3-gi dpkg-dev
-./build.sh
+sh build.sh
 sudo apt install ./dist/xppen-deco-bt_2.1.0_all.deb
 ```
 
-Pair the tablet in Bluetooth settings. Reconnect after installation and sign back into X11 if needed. Start `xppen-deco-bt` as a regular user. Use `xppen-deco-bt --status` to check detection.
+Reconnect the tablet over Bluetooth. Open **XP-Pen Bluetooth · Deco Studio** in the Mint menu. If the pen is missing, sign back into X11 and run `xppen-deco-bt --status`.
 
-| Tab | Function |
+## Set up the pen
+
+| Tab | What to do |
 | --- | --- |
-| Область | Monitor, screen crop, tablet area, aspect ratio and rotation |
-| Нажим | Pen pressure, test strokes, eraser preset and contact threshold |
-| Кнопки и ввод | Side buttons, shortcuts, filters and relative mode |
-| Профили | Save, copy, export, import and switch by X11 window class |
-| Bluetooth | Diagnostics, reconnect and optional LE interval requests |
+| Область | Choose a monitor. Select **Пропорции экрана** to preserve shapes. |
+| Нажим | Adjust the pressure curve and try a few strokes. |
+| Кнопки и ввод | Assign shortcuts to the pen buttons or enable mouse mode. |
+| Профили | Save settings for each app. Background mode is optional. |
+| Bluetooth | Check the connection, reconnect or request a different interval. |
 
-**Применить** applies the edited settings. **Отменить** discards the draft. The desktop uses its system X11 Wacom driver for input. The BLE interval helper uses elevated privileges only when requested. An optional saved interval stores the tablet address in a root-only file.
+Press **Применить** (Ctrl+S) to save or **Отменить** to discard changes.
 
-## Remove
+Run the app without `sudo`. Changing the Bluetooth interval requires approval. Saving it stores the tablet address in a root-only file.
 
-Turn off background mode in the Profiles tab, apply and close the window. Run `sudo apt purge xppen-deco-bt` and reconnect the tablet. Personal profiles remain under `~/.config/xppen-deco-bt/`. If you installed a separate user-local executable, the system package manager does not manage that copy.
+## Uninstall
+
+Turn off background mode under **Профили**, apply and close the app. Run `sudo apt purge xppen-deco-bt` and reconnect. This keeps your profiles and any separate local installation.
