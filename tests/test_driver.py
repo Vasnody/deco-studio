@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import deco_bt as app
@@ -17,6 +18,15 @@ LINK = runpy.run_path(str(BASE.parent / "deco-link"))
 
 def pkt(flags=0xA1, x=123, y=456, pressure=777, tx=-15, ty=38):
     return struct.pack("<BHHHbb", flags, x, y, pressure, tx, ty)
+
+
+class StartupTest(unittest.TestCase):
+    def test_glib_unix_without_signal_add(self):
+        glib = SimpleNamespace(unix_signal_add=Mock())
+        repository = SimpleNamespace(Gio=app.Gio, GLib=glib, GLibUnix=SimpleNamespace())
+        with patch.dict(sys.modules, {"gi.repository": repository}):
+            module = runpy.run_path(str(BASE.parent / "deco_bt.py"))
+        self.assertIs(module["signal_add"], glib.unix_signal_add)
 
 
 class DeviceTest(unittest.TestCase):

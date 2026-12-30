@@ -21,7 +21,8 @@ try:
     from gi.repository import GLibUnix
 
     signal_add = GLibUnix.signal_add
-except ImportError:
+except (ImportError, AttributeError):
+    # Some systems expose GLibUnix but still put the signal helper in GLib.
     signal_add = GLib.unix_signal_add
 
 VERSION = "2.1.0"
